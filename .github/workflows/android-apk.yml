@@ -47,6 +47,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Reuse installed JS dependencies between builds on the same runner image.
+      - name: Cache installed Node modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package.json') }}
+          restore-keys: |
+            node-modules-${{ runner.os }}-node22-
+
       - name: Install dependencies
         run: npm install --prefer-offline --no-audit --no-fund --no-progress
 
@@ -55,16 +64,25 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --non-interactive
 
-      # setup-gradle caches Gradle distributions, dependencies and build outputs.
+      # Cache Gradle distributions, dependencies and task outputs between builds.
       - name: Set up Gradle cache and diagnostics
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable Gradle build cache and parallel execution
+        working-directory: android
+        run: |
+          {
+            echo 'org.gradle.caching=true'
+            echo 'org.gradle.parallel=true'
+            echo 'org.gradle.workers.max=3'
+          } >> gradle.properties
 
       - name: Build installable ARM64 release APK
         working-directory: android
         timeout-minutes: 25
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"
-        run: ./gradlew assembleRelease --no-daemon --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=3 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+        run: ./gradlew assembleRelease --no-daemon --max-workers=3 --build-cache --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
 
       - name: Verify release APK exists and contains ARM64 only
         run: |
