@@ -1,8 +1,22 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { sqlite } from '@/database/client';
 
-export const lightColors = { background: '#F7F4FF', surface: '#FFFFFF', text: '#241B35', muted: '#82778F', accent: '#8060D8', border: '#E6DFF2' } as const;
-export const darkColors = { background: '#171321', surface: '#211B2D', text: '#F7F2FF', muted: '#B6A9C5', accent: '#B49AFF', border: '#3A3048' } as const;
+export const lightColors = {
+  background: '#F5F6FC',
+  surface: '#FFFFFF',
+  text: '#20243B',
+  muted: '#858AA3',
+  accent: '#777FD6',
+  border: '#E8EAF4',
+} as const;
+export const darkColors = {
+  background: '#171927',
+  surface: '#22253A',
+  text: '#F5F5FF',
+  muted: '#A7ABC3',
+  accent: '#A5ACFF',
+  border: '#343851',
+} as const;
 type Colors = typeof lightColors;
 type Value = { colors: Colors; isDark: boolean; toggleTheme: () => void; setDarkTheme: (value: boolean) => void };
 const Context = createContext<Value | null>(null);
