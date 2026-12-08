@@ -41,7 +41,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Generate native Android project
-        run: npx expo prebuild --platform android --no-install --clean
+        run: npx expo prebuild --platform android --no-install --clean --non-interactive
 
       - name: Set up Gradle cache and diagnostics
         uses: gradle/actions/setup-gradle@v4
