@@ -51,17 +51,17 @@ jobs:
         timeout-minutes: 5
         run: ./gradlew --version --no-daemon --console=plain
 
-      - name: Build installable ARM64 debug APK
+      - name: Build installable ARM64 release APK
         working-directory: android
         timeout-minutes: 25
         env:
           GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"
-        run: ./gradlew assembleDebug --no-daemon --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
+        run: ./gradlew assembleRelease --no-daemon --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
 
-      - name: Verify APK exists and contains ARM64 only
+      - name: Verify release APK exists and contains ARM64 only
         run: |
           set -euo pipefail
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          APK=android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/'
           if unzip -l "$APK" | grep -Eq 'lib/(armeabi-v7a|x86|x86_64)/'; then
@@ -74,6 +74,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Study-with-Love-APK-ARM64
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
