@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { sqlite } from '@/database/client';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 type Subject = 'Математика' | 'Английский';
@@ -79,7 +80,13 @@ export default function QuizRoute() {
     if (selected !== null) return;
     setSelected(option);
     setAnswered((count) => count + 1);
-    if (option === question.answer) setScore((count) => count + 1);
+    const correct = option === question.answer;
+    if (correct) setScore((count) => count + 1);
+    try {
+      sqlite.runSync('INSERT INTO quiz_answers (subject, is_correct, answered_at) VALUES (?, ?, ?)', subject, correct ? 1 : 0, Date.now());
+    } catch {
+      // Keep the quiz usable if local statistics cannot be saved.
+    }
   };
   const next = () => startQuestion();
 
