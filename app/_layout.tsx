@@ -2,12 +2,12 @@ import 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar } from 'react-native';
 import { ThemeProvider, useAppTheme } from '@/theme/ThemeProvider';
 
 function Navigator() {
   const { isDark } = useAppTheme();
-  return <><StatusBar style={isDark ? 'light' : 'dark'} /><Stack screenOptions={{headerShown:false}} /></>;
+  return <><StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} translucent backgroundColor="transparent" /><Stack screenOptions={{headerShown:false}} /></>;
 }
 
 export default function RootLayout() {
