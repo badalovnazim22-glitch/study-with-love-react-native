@@ -1,29 +1,62 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { sqlite } from '@/database/client';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
 type Task = { id: number; title: string; done: boolean };
+type StoredTask = { id: number; title: string; is_completed: number };
 
 export default function PlannerRoute() {
   const { colors } = useAppTheme();
   const [title, setTitle] = useState('');
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const completed = useMemo(() => tasks.filter((task) => task.done).length, [tasks]);
+
+  useEffect(() => {
+    try {
+      const rows = sqlite.getAllSync<StoredTask>(
+        'SELECT id, title, is_completed FROM planner_tasks ORDER BY id DESC',
+      );
+      setTasks(rows.map((row) => ({ id: row.id, title: row.title, done: row.is_completed === 1 })));
+    } catch {
+      setLoadError(true);
+    }
+  }, []);
 
   const addTask = () => {
     const cleanTitle = title.trim();
     if (!cleanTitle) return;
-    setTasks((current) => [{ id: Date.now(), title: cleanTitle, done: false }, ...current]);
-    setTitle('');
+    try {
+      const result = sqlite.runSync('INSERT INTO planner_tasks (title, is_completed) VALUES (?, 0)', cleanTitle);
+      setTasks((current) => [{ id: result.lastInsertRowId, title: cleanTitle, done: false }, ...current]);
+      setTitle('');
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    }
   };
 
   const toggleTask = (id: number) => {
-    setTasks((current) => current.map((task) => task.id === id ? { ...task, done: !task.done } : task));
+    const task = tasks.find((item) => item.id === id);
+    if (!task) return;
+    const nextDone = !task.done;
+    try {
+      sqlite.runSync('UPDATE planner_tasks SET is_completed = ? WHERE id = ?', nextDone ? 1 : 0, id);
+      setTasks((current) => current.map((item) => item.id === id ? { ...item, done: nextDone } : item));
+    } catch {
+      setLoadError(true);
+    }
   };
 
   const removeTask = (id: number) => {
-    setTasks((current) => current.filter((task) => task.id !== id));
+    try {
+      sqlite.runSync('DELETE FROM planner_tasks WHERE id = ?', id);
+      setTasks((current) => current.filter((task) => task.id !== id));
+    } catch {
+      setLoadError(true);
+    }
   };
 
   return (
@@ -32,6 +65,8 @@ export default function PlannerRoute() {
         <Text style={[styles.eyebrow, { color: colors.accent }]}>ТВОЯ ОРГАНИЗОВАННОСТЬ</Text>
         <Text style={[styles.title, { color: colors.text }]}>Планер</Text>
         <Text style={[styles.subtitle, { color: colors.muted }]}>Записывай задачи и отмечай выполненное. Один шаг за раз.</Text>
+
+        {loadError ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.muted }]}>Не удалось обратиться к локальной базе данных. Попробуй ещё раз.</Text> : null}
 
         <View style={[styles.summary, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.summaryText}>
@@ -45,17 +80,7 @@ export default function PlannerRoute() {
 
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Новая задача</Text>
         <View style={[styles.inputCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            onSubmitEditing={addTask}
-            returnKeyType="done"
-            placeholder="Например, повторить английские слова"
-            placeholderTextColor={colors.muted}
-            style={[styles.input, { color: colors.text }]}
-            maxLength={100}
-            accessibilityLabel="Название новой задачи"
-          />
+          <TextInput value={title} onChangeText={setTitle} onSubmitEditing={addTask} returnKeyType="done" placeholder="Например, повторить английские слова" placeholderTextColor={colors.muted} style={[styles.input, { color: colors.text }]} maxLength={100} accessibilityLabel="Название новой задачи" />
           <Pressable onPress={addTask} accessibilityRole="button" accessibilityLabel="Добавить задачу" style={({ pressed }) => [styles.addButton, { backgroundColor: colors.accent, opacity: pressed ? 0.75 : 1 }]}>
             <Text style={styles.addButtonText}>+</Text>
           </Pressable>
@@ -94,6 +119,7 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginBottom: 7 },
   title: { fontSize: 30, fontWeight: '800', marginBottom: 7 },
   subtitle: { fontSize: 14, lineHeight: 21, marginBottom: 22 },
+  error: { fontSize: 12, marginBottom: 12 },
   summary: { borderWidth: 1, borderRadius: 21, padding: 17, marginBottom: 26 },
   summaryText: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 13 },
   summaryLabel: { fontSize: 12, fontWeight: '600' },
