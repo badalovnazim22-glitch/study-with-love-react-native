@@ -1,5 +1,6 @@
 import React from 'react';
-import {Pressable,SafeAreaView,ScrollView,StyleSheet,Text,View,ViewStyle} from 'react-native';
+import {ScrollView,StyleSheet,Text,View,ViewStyle} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {useAppTheme} from '@/theme/ThemeProvider';
 export function StudioScreen({children}:{children:React.ReactNode}){const {colors}=useAppTheme();return <SafeAreaView style={[u.safe,{backgroundColor:colors.background}]} edges={['top']}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={u.content}>{children}</ScrollView></SafeAreaView>}
 export function StudioHeader({eyebrow,title,subtitle,right}:{eyebrow:string;title:string;subtitle?:string;right?:React.ReactNode}){const {colors}=useAppTheme();return <View style={u.header}><View style={{flex:1}}><Text style={[u.eyebrow,{color:colors.accent}]}>{eyebrow}</Text><Text style={[u.title,{color:colors.text}]}>{title}</Text>{subtitle?<Text style={[u.subtitle,{color:colors.muted}]}>{subtitle}</Text>:null}</View>{right}</View>}
