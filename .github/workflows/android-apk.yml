@@ -71,6 +71,8 @@ jobs:
             echo 'org.gradle.caching=true'
             echo 'org.gradle.parallel=true'
             echo 'org.gradle.workers.max=3'
+            # Expo expects this Gradle property to be JSON; no inline Kotlin modules are used.
+            echo 'expo.inlineModules.watchedDirectories=[]'
           } >> gradle.properties
 
       - name: Build installable ARM64 release APK
