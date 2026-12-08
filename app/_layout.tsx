@@ -7,9 +7,22 @@ import { ThemeProvider, useAppTheme } from '@/theme/ThemeProvider';
 
 function Navigator() {
   const { isDark } = useAppTheme();
-  return <><StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} translucent backgroundColor="transparent" /><Stack screenOptions={{headerShown:false}} /></>;
+  return (
+    <>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <Stack screenOptions={{ headerShown: false }} />
+    </>
+  );
 }
 
 export default function RootLayout() {
-  return <GestureHandlerRootView style={{flex:1}}><SafeAreaProvider><ThemeProvider><Navigator /></ThemeProvider></SafeAreaProvider></GestureHandlerRootView>;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <Navigator />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
 }
