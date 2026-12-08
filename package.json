@@ -1,10 +1,10 @@
 {
   "name": "study-with-love",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
-    "start": "expo start --dev-client",
+    "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
@@ -13,7 +13,6 @@
   "dependencies": {
     "expo": "~58.1.1",
     "expo-constants": "~58.0.0",
-    "expo-dev-client": "~58.0.0",
     "expo-router": "~58.0.13",
     "expo-sqlite": "~58.0.9",
     "react": "19.3.0",
