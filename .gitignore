@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+android/
+ios/
