@@ -1,0 +1,2 @@
+import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+export default function PlannerRoute() { return <PlaceholderScreen title="Планер" description="Твои планы и учебные задачи будут здесь." />; }

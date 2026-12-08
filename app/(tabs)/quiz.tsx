@@ -1,0 +1,2 @@
+import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+export default function QuizRoute() { return <PlaceholderScreen title="Викторина" description="Игровой режим с вопросами и системой результатов." />; }

@@ -1,0 +1,2 @@
+import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+export default function SettingsRoute() { return <PlaceholderScreen title="Настройки" description="Темы, уведомления и параметры приложения." />; }

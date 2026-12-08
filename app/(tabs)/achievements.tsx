@@ -1,0 +1,2 @@
+import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+export default function AchievementsRoute() { return <PlaceholderScreen title="Достижения" description="Прогресс, серии занятий и личные рекорды." />; }
