@@ -47,17 +47,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Reuse installed JS dependencies between builds on the same runner image.
-      - name: Cache installed Node modules
-        uses: actions/cache@v4
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-node22-${{ hashFiles('package.json') }}
-          restore-keys: |
-            node-modules-${{ runner.os }}-node22-
-
+      # Install from the npm download cache into a clean node_modules tree.
+      # Caching node_modules without a lockfile can restore stale/inconsistent
+      # Expo autolinking packages and break Gradle's JSON-based module discovery.
       - name: Install dependencies
-        run: npm install --prefer-offline --no-audit --no-fund --no-progress
+        run: |
+          rm -rf node_modules
+          npm install --prefer-offline --no-audit --no-fund --no-progress
 
       # The runner starts from a fresh source archive with no android/ folder,
       # so --clean is unnecessary and only adds extra prebuild work.
