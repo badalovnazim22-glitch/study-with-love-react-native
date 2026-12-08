@@ -8,34 +8,60 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Download source archive (SHA-256 repository compatibility)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl --fail --location --retry 3 \
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" \
             | tar -xz --strip-components=1
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22.13.1
+          cache: npm
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Set up Gradle cache and diagnostics
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Verify Gradle wrapper
+        working-directory: android
+        timeout-minutes: 5
+        run: ./gradlew --version --no-daemon --console=plain
+
       - name: Build installable debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon --max-workers=2 --console=plain --stacktrace
+        timeout-minutes: 25
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"
+        run: ./gradlew assembleDebug --no-daemon --max-workers=2 --console=plain --stacktrace --info
+
+      - name: Verify APK exists
+        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
