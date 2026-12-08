@@ -11,6 +11,7 @@ const sections = [
   { title: 'Уроки', subtitle: 'План и задачи на день', icon: '▤', route: '/lessons' as const, tint: '#E8E9FF', accent: '#7779D9', tag: 'ОРГАНИЗУЙ' },
   { title: 'Викторина', subtitle: 'Тренируй знания', icon: '∑', route: '/quiz' as const, tint: '#E4F0FF', accent: '#648CCB', tag: 'ПРОВЕРЬ СЕБЯ' },
   { title: 'Дневник', subtitle: 'Мысли и заметки', icon: '✎', route: '/diary' as const, tint: '#F2E9FF', accent: '#9A75D1', tag: 'СОХРАНЯЙ ИДЕИ' },
+  { title: 'Таймер', subtitle: 'Время для фокуса', icon: '◷', route: '/timer' as const, tint: '#E5F1F0', accent: '#5C9D93', tag: 'СОСРЕДОТОЧЬСЯ' },
   { title: 'Достижения', subtitle: 'Твой личный рост', icon: '✧', route: '/achievements' as const, tint: '#E2F3F0', accent: '#55A69A', tag: 'СОБИРАЙ УСПЕХИ' },
 ];
 
@@ -58,7 +59,7 @@ export function HomeScreen() {
           <Stat icon="▣" value={String(stats.sessions)} label="Занятий" tint="#7189D9" colors={colors}/>
           <Stat icon="✧" value={String(stats.record)} label="Рекорд, мин" tint="#A17BD2" colors={colors}/>
         </View>
-        <View style={s.sectionHead}><View><Text style={[s.sectionTitle,{color:colors.text}]}>Твоё пространство</Text><Text style={[s.sectionSub,{color:colors.muted}]}>Всё необходимое для учёбы</Text></View><Text style={[s.count,{color:colors.muted}]}>04 РАЗДЕЛА</Text></View>
+        <View style={s.sectionHead}><View><Text style={[s.sectionTitle,{color:colors.text}]}>Твоё пространство</Text><Text style={[s.sectionSub,{color:colors.muted}]}>Всё необходимое для учёбы</Text></View><Text style={[s.count,{color:colors.muted}]}>05 РАЗДЕЛОВ</Text></View>
         <View style={s.grid}>{sections.map((item,index)=><Pressable key={item.title} onPress={()=>router.push(item.route)} style={({pressed})=>[s.tile,{backgroundColor:colors.surface,opacity:pressed?.78:1}]}>
           <View style={s.tileTop}><View style={[s.tileIcon,{backgroundColor:isDark?item.accent+'22':item.tint}]}><Text style={[s.tileGlyph,{color:item.accent}]}>{item.icon}</Text></View><Text style={[s.tileIndex,{color:colors.muted}]}>0{index+1}</Text></View>
           <Text style={[s.tileTitle,{color:colors.text}]}>{item.title}</Text><Text style={[s.tileSub,{color:colors.muted}]}>{item.subtitle}</Text>

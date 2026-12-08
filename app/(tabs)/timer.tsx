@@ -1,58 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { useEffect,useState } from 'react';
+import { Pressable,SafeAreaView,ScrollView,StyleSheet,Text,View } from 'react-native';
 import { sqlite } from '@/database/client';
 import { useAppTheme } from '@/theme/ThemeProvider';
-
-const PRESETS = [15, 25, 45, 60];
-export default function TimerRoute() {
-  const { colors } = useAppTheme();
-  const [minutes, setMinutes] = useState(25);
-  const [remaining, setRemaining] = useState(1500);
-  const [running, setRunning] = useState(false);
-  const [sessionStarted, setSessionStarted] = useState<number | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    if (!running) return;
-    const interval = setInterval(() => setRemaining(current => {
-      if (current <= 1) {
-        clearInterval(interval);
-        setRunning(false);
-        if (!saved) {
-          try { sqlite.runSync('INSERT INTO study_sessions (subject, duration_seconds, completed_at) VALUES (?, ?, ?)', 'Фокус', minutes * 60, Date.now()); } catch {}
-          setSaved(true);
-        }
-        return 0;
-      }
-      return current - 1;
-    }), 1000);
-    return () => clearInterval(interval);
-  }, [running, minutes, saved]);
-
-  const reset = (value = minutes) => { setRunning(false); setMinutes(value); setRemaining(value * 60); setSessionStarted(null); setSaved(false); };
-  const toggle = () => {
-    if (remaining === 0) { reset(); setSessionStarted(Date.now()); setRunning(true); return; }
-    if (!running && sessionStarted === null) setSessionStarted(Date.now());
-    setRunning(value => !value);
-  };
-  const time = String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0');
-
-  return <SafeAreaView style={[s.safe, { backgroundColor: colors.background }]}><View style={s.content}>
-    <Text style={[s.eyebrow, { color: colors.accent }]}>ВРЕМЯ ДЛЯ СЕБЯ</Text>
-    <Text style={[s.title, { color: colors.text }]}>Таймер фокуса</Text>
-    <Text style={[s.subtitle, { color: colors.muted }]}>Выбери одну задачу и посвяти ей время без отвлечений.</Text>
-    <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <View style={[s.ring, { borderColor: colors.accent }]}><Text style={[s.time, { color: colors.text }]}>{time}</Text><Text style={[s.caption, { color: colors.muted }]}>{remaining === 0 ? 'ЗАНЯТИЕ ЗАВЕРШЕНО' : running ? 'ИДЁТ ЗАНЯТИЕ' : 'ГОТОВ К СТАРТУ'}</Text></View>
-      <View style={s.actions}><Pressable onPress={toggle} style={[s.primary, { backgroundColor: colors.accent }]}><Text style={s.primaryText}>{remaining === 0 ? 'Начать снова' : running ? 'Пауза' : 'Начать занятие'}</Text></Pressable><Pressable onPress={() => reset()} style={[s.secondary, { borderColor: colors.border }]}><Text style={{ color: colors.text, fontWeight: '700' }}>Сбросить</Text></Pressable></View>
-    </View>
-    <Text style={[s.section, { color: colors.text }]}>Длительность занятия</Text>
-    <View style={s.presets}>{PRESETS.map(value => <Pressable key={value} disabled={running} onPress={() => reset(value)} style={[s.preset, { backgroundColor: minutes === value ? colors.accent + '20' : colors.surface, borderColor: minutes === value ? colors.accent : colors.border }]}><Text style={{ color: minutes === value ? colors.accent : colors.text, fontWeight: '800', fontSize: 12 }}>{value} мин</Text></Pressable>)}</View>
-    <View style={[s.tip, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={[s.tipTitle, { color: colors.text }]}>Небольшой совет ✨</Text><Text style={[s.tipText, { color: colors.muted }]}>Завершённые занятия автоматически сохраняются в статистике.</Text></View>
-  </View></SafeAreaView>;
+const PRESETS=[15,25,45,60];
+export default function TimerRoute(){
+ const {colors}=useAppTheme();const [minutes,setMinutes]=useState(25);const [remaining,setRemaining]=useState(1500);const [running,setRunning]=useState(false);const [started,setStarted]=useState<number|null>(null);const [saved,setSaved]=useState(false);
+ useEffect(()=>{if(!running)return;const id=setInterval(()=>setRemaining(v=>{if(v<=1){clearInterval(id);setRunning(false);if(!saved){try{sqlite.runSync('INSERT INTO study_sessions(subject,duration_seconds,completed_at) VALUES(?,?,?)','Фокус',minutes*60,Date.now())}catch{}setSaved(true)}return 0}return v-1}),1000);return()=>clearInterval(id)},[running,minutes,saved]);
+ const reset=(m=minutes)=>{setRunning(false);setMinutes(m);setRemaining(m*60);setStarted(null);setSaved(false)};
+ const toggle=()=>{if(remaining===0)reset();if(!running&&started===null)setStarted(Date.now());setRunning(v=>!v)};
+ const time=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');const progress=1-remaining/(minutes*60);
+ return <SafeAreaView style={[s.safe,{backgroundColor:colors.background}]}><ScrollView contentContainerStyle={s.content}>
+  <Text style={[s.kicker,{color:colors.accent}]}>СОЗДАЙ ВРЕМЯ ДЛЯ ВАЖНОГО</Text><Text style={[s.title,{color:colors.text}]}>Таймер</Text><Text style={[s.subtitle,{color:colors.muted}]}>Один спокойный отрезок концентрации за раз.</Text>
+  <View style={[s.focusCard,{backgroundColor:colors.surface}]}><View style={[s.orbit,{borderColor:colors.accent+'30'}]}><View style={[s.progressRing,{borderColor:colors.accent,opacity:.35}]} /><View style={s.center}><Text style={[s.time,{color:colors.text}]}>{time}</Text><Text style={[s.state,{color:colors.muted}]}>{remaining===0?'СЕССИЯ ЗАВЕРШЕНА':running?'ФОКУС':'ГОТОВ К СТАРТУ'}</Text></View></View><View style={[s.progressTrack,{backgroundColor:colors.border}]}><View style={[s.progressFill,{backgroundColor:colors.accent,width:(progress*100)+'%'}]}/></View><View style={s.actions}><Pressable onPress={toggle} style={[s.primary,{backgroundColor:colors.accent}]}><Text style={s.primaryText}>{remaining===0?'Начать снова':running?'Пауза':'Начать'}</Text></Pressable><Pressable onPress={()=>reset()} style={[s.secondary,{borderColor:colors.border}]}><Text style={{color:colors.text,fontWeight:'700'}}>Сбросить</Text></Pressable></View></View>
+  <Text style={[s.section,{color:colors.text}]}>Длительность</Text><View style={s.presets}>{PRESETS.map(v=><Pressable key={v} disabled={running} onPress={()=>reset(v)} style={[s.preset,{backgroundColor:minutes===v?colors.accent+'20':colors.surface,borderColor:minutes===v?colors.accent:colors.border}]}><Text style={{color:minutes===v?colors.accent:colors.text,fontSize:12,fontWeight:'800'}}>{v} мин</Text></Pressable>)}</View>
+  <View style={[s.tip,{backgroundColor:colors.surface}]}><View style={[s.tipIcon,{backgroundColor:colors.accent+'18'}]}><Text style={{color:colors.accent,fontSize:17}}>✦</Text></View><View style={{flex:1}}><Text style={[s.tipTitle,{color:colors.text}]}>Небольшой совет</Text><Text style={[s.tipText,{color:colors.muted}]}>Убери лишние отвлечения и сосредоточься на одной задаче. Завершённые сессии сохраняются в прогрессе.</Text></View></View>
+ </ScrollView></SafeAreaView>;
 }
-const s = StyleSheet.create({
- safe:{flex:1},content:{padding:20,flex:1},eyebrow:{fontSize:10,fontWeight:'800',letterSpacing:1.2,marginBottom:7},title:{fontSize:30,fontWeight:'800',marginBottom:7},subtitle:{fontSize:14,lineHeight:21,marginBottom:22},
- card:{borderWidth:1,borderRadius:25,padding:20,alignItems:'center',marginBottom:25},ring:{width:230,height:230,borderRadius:115,borderWidth:8,alignItems:'center',justifyContent:'center',marginVertical:12},time:{fontSize:48,fontWeight:'800',fontVariant:['tabular-nums']},caption:{fontSize:9,fontWeight:'800',letterSpacing:1.2,marginTop:8},
- actions:{flexDirection:'row',gap:10,width:'100%',marginTop:22},primary:{flex:1,minHeight:50,borderRadius:15,alignItems:'center',justifyContent:'center'},primaryText:{color:'#FFFFFF',fontSize:13,fontWeight:'800'},secondary:{minWidth:95,minHeight:50,borderWidth:1,borderRadius:15,alignItems:'center',justifyContent:'center'},
- section:{fontSize:17,fontWeight:'800',marginBottom:12},presets:{flexDirection:'row',gap:8,marginBottom:22},preset:{flex:1,minHeight:43,borderWidth:1,borderRadius:13,alignItems:'center',justifyContent:'center'},tip:{borderWidth:1,borderRadius:18,padding:15},tipTitle:{fontSize:13,fontWeight:'800',marginBottom:5},tipText:{fontSize:12,lineHeight:18}
-});
+const s=StyleSheet.create({safe:{flex:1},content:{padding:19,paddingBottom:35},kicker:{fontSize:9,fontWeight:'900',letterSpacing:1.1,marginBottom:7},title:{fontSize:30,fontWeight:'900',letterSpacing:-.7},subtitle:{fontSize:13,lineHeight:19,marginTop:5,marginBottom:21},focusCard:{borderRadius:25,padding:19,alignItems:'center'},orbit:{width:236,height:236,borderRadius:118,borderWidth:2,alignItems:'center',justifyContent:'center'},progressRing:{position:'absolute',width:214,height:214,borderRadius:107,borderWidth:9},center:{alignItems:'center'},time:{fontSize:47,fontWeight:'900',fontVariant:['tabular-nums'],letterSpacing:-1},state:{fontSize:9,fontWeight:'900',letterSpacing:1.2,marginTop:8},progressTrack:{width:'100%',height:6,borderRadius:6,overflow:'hidden',marginTop:21},progressFill:{height:6,borderRadius:6},actions:{flexDirection:'row',gap:9,width:'100%',marginTop:18},primary:{flex:1,height:49,borderRadius:14,alignItems:'center',justifyContent:'center'},primaryText:{color:'#FFF',fontSize:13,fontWeight:'900'},secondary:{minWidth:100,height:49,borderWidth:1,borderRadius:14,alignItems:'center',justifyContent:'center'},section:{fontSize:15,fontWeight:'900',marginTop:24,marginBottom:11},presets:{flexDirection:'row',gap:8},preset:{flex:1,height:43,borderRadius:13,borderWidth:1,alignItems:'center',justifyContent:'center'},tip:{flexDirection:'row',gap:12,padding:15,borderRadius:18,marginTop:21},tipIcon:{width:36,height:36,borderRadius:12,alignItems:'center',justifyContent:'center'},tipTitle:{fontSize:12,fontWeight:'900',marginBottom:4},tipText:{fontSize:10,lineHeight:16}});

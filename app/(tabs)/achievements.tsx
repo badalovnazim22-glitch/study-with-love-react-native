@@ -1,76 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback,useEffect,useState } from 'react';
+import { SafeAreaView,ScrollView,StyleSheet,Text,View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { sqlite } from '@/database/client';
 import { useAppTheme } from '@/theme/ThemeProvider';
-
-type Stats = { answers: number; correct: number; tasks: number; completedTasks: number; sessions: number };
-const emptyStats: Stats = { answers: 0, correct: 0, tasks: 0, completedTasks: 0, sessions: 0 };
-
-export default function AchievementsRoute() {
-  const { colors } = useAppTheme();
-  const [stats, setStats] = useState<Stats>(emptyStats);
-  const [error, setError] = useState(false);
-  const loadStats = useCallback(() => {
-    try {
-      const quiz = sqlite.getFirstSync<{ answers: number; correct: number }>('SELECT COUNT(*) AS answers, COALESCE(SUM(is_correct), 0) AS correct FROM quiz_answers');
-      const tasks = sqlite.getFirstSync<{ total: number; completed: number }>('SELECT COUNT(*) AS total, COALESCE(SUM(is_completed), 0) AS completed FROM planner_tasks');
-      const sessions = sqlite.getFirstSync<{ total: number }>('SELECT COUNT(*) AS total FROM study_sessions');
-      setStats({ answers: quiz?.answers ?? 0, correct: quiz?.correct ?? 0, tasks: tasks?.total ?? 0, completedTasks: tasks?.completed ?? 0, sessions: sessions?.total ?? 0 });
-      setError(false);
-    } catch { setError(true); }
-  }, []);
-  useEffect(() => { loadStats(); }, [loadStats]);
-  const accuracy = stats.answers ? Math.round(stats.correct / stats.answers * 100) : 0;
-  const items = [
-    { icon: '🌱', title: 'Первый шаг', description: 'Ответь на первый вопрос викторины.', progress: Math.min(stats.answers, 1), target: 1 },
-    { icon: '🧠', title: 'Острый ум', description: 'Дай 10 правильных ответов.', progress: Math.min(stats.correct, 10), target: 10 },
-    { icon: '📚', title: 'Список дел', description: 'Добавь 5 задач в планер.', progress: Math.min(stats.tasks, 5), target: 5 },
-    { icon: '✨', title: 'Всё под контролем', description: 'Выполни 5 задач.', progress: Math.min(stats.completedTasks, 5), target: 5 },
-    { icon: '⏱️', title: 'Время учиться', description: 'Заверши первое занятие.', progress: Math.min(stats.sessions, 1), target: 1 },
-  ];
-  return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.eyebrow, { color: colors.accent }]}>ТВОИ УСПЕХИ</Text>
-        <Text style={[styles.title, { color: colors.text }]}>Достижения</Text>
-        <Text style={[styles.subtitle, { color: colors.muted }]}>Каждый маленький шаг приближает к большой цели.</Text>
-        {error ? <Text style={[styles.error, { color: colors.muted }]}>Не удалось загрузить статистику. Проверь локальную базу данных.</Text> : null}
-        <View style={[styles.overview, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.metric}><Text style={[styles.metricValue, { color: colors.text }]}>{stats.correct}</Text><Text style={[styles.metricLabel, { color: colors.muted }]}>Верных ответов</Text></View>
-          <View style={styles.metric}><Text style={[styles.metricValue, { color: colors.text }]}>{accuracy}%</Text><Text style={[styles.metricLabel, { color: colors.muted }]}>Точность</Text></View>
-          <View style={styles.metric}><Text style={[styles.metricValue, { color: colors.text }]}>{stats.completedTasks}/{stats.tasks}</Text><Text style={[styles.metricLabel, { color: colors.muted }]}>Задач выполнено</Text></View>
-        </View>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Коллекция наград</Text>
-        {items.map((item) => {
-          const unlocked = item.progress >= item.target;
-          return <View key={item.title} style={[styles.achievement, { backgroundColor: colors.surface, borderColor: unlocked ? colors.accent : colors.border }]}>
-            <View style={[styles.iconWrap, { backgroundColor: unlocked ? colors.accent + '20' : colors.background }]}><Text style={styles.icon}>{item.icon}</Text></View>
-            <View style={styles.body}>
-              <View style={styles.titleRow}><Text style={[styles.achievementTitle, { color: colors.text }]}>{item.title}</Text><Text style={[styles.status, { color: unlocked ? colors.accent : colors.muted }]}>{unlocked ? 'Получено' : 'В процессе'}</Text></View>
-              <Text style={[styles.description, { color: colors.muted }]}>{item.description}</Text>
-              <View style={[styles.track, { backgroundColor: colors.border }]}><View style={[styles.fill, { backgroundColor: colors.accent, width: (item.progress / item.target * 100) + '%' }]} /></View>
-              <Text style={[styles.progressText, { color: colors.muted }]}>{item.progress} / {item.target}</Text>
-            </View>
-          </View>;
-        })}
-      </ScrollView>
-    </SafeAreaView>
-  );
+type Stats={answers:number;correct:number;tasks:number;done:number;sessions:number};
+const empty:Stats={answers:0,correct:0,tasks:0,done:0,sessions:0};
+export default function AchievementsRoute(){
+ const {colors}=useAppTheme();const [stats,setStats]=useState(empty);
+ const load=useCallback(()=>{try{const q=sqlite.getFirstSync<{answers:number;correct:number}>('SELECT COUNT(*) answers,COALESCE(SUM(is_correct),0) correct FROM quiz_answers');const t=sqlite.getFirstSync<{tasks:number;done:number}>('SELECT COUNT(*) tasks,COALESCE(SUM(is_completed),0) done FROM planner_tasks');const p=sqlite.getFirstSync<{sessions:number}>('SELECT COUNT(*) sessions FROM study_sessions');setStats({answers:q?.answers??0,correct:q?.correct??0,tasks:t?.tasks??0,done:t?.done??0,sessions:p?.sessions??0})}catch{setStats(empty)}},[]);
+ useFocusEffect(useCallback(()=>{load()},[load]));
+ const accuracy=stats.answers?Math.round(stats.correct/stats.answers*100):0;
+ const items=[{icon:'01',title:'Первый ответ',desc:'Ответь на первый вопрос',value:stats.answers,target:1},{icon:'02',title:'Ясный ум',desc:'Дай 10 правильных ответов',value:stats.correct,target:10},{icon:'03',title:'Планировщик',desc:'Добавь 5 учебных задач',value:stats.tasks,target:5},{icon:'04',title:'Последовательность',desc:'Выполни 5 задач',value:stats.done,target:5},{icon:'05',title:'Фокус',desc:'Заверши первое занятие',value:stats.sessions,target:1}];
+ return <SafeAreaView style={[s.safe,{backgroundColor:colors.background}]}><ScrollView contentContainerStyle={s.content}><Text style={[s.kicker,{color:colors.accent}]}>ТВОЙ ПУТЬ ВПЕРЁД</Text><Text style={[s.title,{color:colors.text}]}>Достижения</Text><Text style={[s.subtitle,{color:colors.muted}]}>Отмечай прогресс и замечай, как много уже сделано.</Text>
+ <View style={[s.overview,{backgroundColor:colors.surface}]}><Metric value={String(stats.correct)} label="Верных ответов" colors={colors}/><View style={[s.sep,{backgroundColor:colors.border}]}/><Metric value={accuracy+'%'} label="Точность" colors={colors}/><View style={[s.sep,{backgroundColor:colors.border}]}/><Metric value={stats.done+'/'+stats.tasks} label="Задачи" colors={colors}/></View>
+ <View style={s.sectionHead}><Text style={[s.section,{color:colors.text}]}>Коллекция достижений</Text><Text style={[s.count,{color:colors.muted}]}>0{items.filter(x=>x.value>=x.target).length}/{items.length}</Text></View>
+ {items.map(x=>{const done=x.value>=x.target;const pct=Math.min(100,Math.round(x.value/x.target*100));return <View key={x.title} style={[s.item,{backgroundColor:colors.surface}]}><View style={[s.icon,{backgroundColor:done?colors.accent+'20':colors.background}]}><Text style={{color:colors.accent,fontSize:12,fontWeight:'900'}}>{x.icon}</Text></View><View style={{flex:1}}><View style={s.itemHead}><Text style={[s.itemTitle,{color:colors.text}]}>{x.title}</Text><Text style={{color:done?colors.accent:colors.muted,fontSize:9,fontWeight:'800'}}>{done?'ОТКРЫТО':pct+'%'}</Text></View><Text style={[s.desc,{color:colors.muted}]}>{x.desc}</Text><View style={[s.track,{backgroundColor:colors.border}]}><View style={[s.fill,{backgroundColor:colors.accent,width:pct+'%'}]}/></View><Text style={[s.progress,{color:colors.muted}]}>{Math.min(x.value,x.target)} / {x.target}</Text></View></View>})}
+ </ScrollView></SafeAreaView>;
 }
-const styles = StyleSheet.create({
-  safe: { flex: 1 }, content: { padding: 20, paddingBottom: 36 },
-  eyebrow: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2, marginBottom: 7 },
-  title: { fontSize: 30, fontWeight: '800', marginBottom: 7 },
-  subtitle: { fontSize: 14, lineHeight: 21, marginBottom: 22 }, error: { fontSize: 12, marginBottom: 12 },
-  overview: { flexDirection: 'row', borderWidth: 1, borderRadius: 20, padding: 15, marginBottom: 27 },
-  metric: { flex: 1, alignItems: 'center' }, metricValue: { fontSize: 21, fontWeight: '800', marginBottom: 4 },
-  metricLabel: { fontSize: 9, fontWeight: '600', textAlign: 'center' },
-  sectionTitle: { fontSize: 17, fontWeight: '800', marginBottom: 13 },
-  achievement: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 18, padding: 13, marginBottom: 10 },
-  iconWrap: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  icon: { fontSize: 24 }, body: { flex: 1 }, titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 5 },
-  achievementTitle: { fontSize: 13, fontWeight: '800', flex: 1 }, status: { fontSize: 9, fontWeight: '700' },
-  description: { fontSize: 11, lineHeight: 16, marginTop: 4, marginBottom: 8 },
-  track: { height: 6, borderRadius: 6, overflow: 'hidden' }, fill: { height: 6, borderRadius: 6 },
-  progressText: { fontSize: 9, textAlign: 'right', marginTop: 4 },
-});
+function Metric({value,label,colors}:{value:string;label:string;colors:{text:string;muted:string}}){return <View style={{flex:1,alignItems:'center'}}><Text style={{fontSize:21,fontWeight:'900',color:colors.text}}>{value}</Text><Text style={{fontSize:9,color:colors.muted,marginTop:4}}>{label}</Text></View>}
+const s=StyleSheet.create({safe:{flex:1},content:{padding:19,paddingBottom:35},kicker:{fontSize:9,fontWeight:'900',letterSpacing:1.2,marginBottom:7},title:{fontSize:30,fontWeight:'900',letterSpacing:-.7},subtitle:{fontSize:13,lineHeight:19,marginTop:5,marginBottom:20},overview:{borderRadius:19,padding:16,flexDirection:'row',alignItems:'center',marginBottom:25},sep:{width:1,height:34},sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},section:{fontSize:15,fontWeight:'900'},count:{fontSize:10,fontWeight:'800'},item:{borderRadius:18,padding:13,flexDirection:'row',gap:12,marginBottom:10},icon:{width:39,height:39,borderRadius:13,alignItems:'center',justifyContent:'center'},itemHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},itemTitle:{fontSize:13,fontWeight:'900'},desc:{fontSize:10,marginTop:4,marginBottom:9},track:{height:5,borderRadius:5,overflow:'hidden'},fill:{height:5,borderRadius:5},progress:{fontSize:9,textAlign:'right',marginTop:4}});

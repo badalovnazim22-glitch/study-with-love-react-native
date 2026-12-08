@@ -1,2 +1,1 @@
-import PlannerRoute from './planner';
-export default function LessonsRoute() { return <PlannerRoute />; }
+export { default } from './planner';
