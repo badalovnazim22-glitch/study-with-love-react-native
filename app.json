@@ -1,10 +1,27 @@
 {
-  "expo":{
-    "name":"Study with Love","slug":"study-with-love","scheme":"studywithlove","version":"1.0.1",
-    "orientation":"portrait","userInterfaceStyle":"automatic","newArchEnabled":true,
-    "plugins":["expo-router","expo-sqlite"],
-    "experiments":{"typedRoutes":true,"reactCompiler":true},
-    "ios":{"supportsTablet":true,"bundleIdentifier":"com.studywithlove.mobile","buildNumber":"2"},
-    "android":{"package":"com.studywithlove.mobile","versionCode":2,"edgeToEdgeEnabled":true}
+  "expo": {
+    "name": "Study with Love",
+    "slug": "study-with-love",
+    "scheme": "studywithlove",
+    "version": "1.0.2",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": ["expo-router", "expo-sqlite"],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.studywithlove.mobile",
+      "buildNumber": "3"
+    },
+    "android": {
+      "package": "com.studywithlove.mobile",
+      "versionCode": 3,
+      "minSdkVersion": 31,
+      "edgeToEdgeEnabled": true
+    }
   }
 }
