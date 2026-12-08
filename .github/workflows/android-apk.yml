@@ -32,24 +32,32 @@ jobs:
         with:
           node-version: 22.13.1
 
+      # Cache downloaded npm packages even though this repository does not
+      # currently commit a package-lock.json.
+      - name: Cache npm download data
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --prefer-offline --no-audit --no-fund --no-progress
 
+      # The runner starts from a fresh source archive with no android/ folder,
+      # so --clean is unnecessary and only adds extra prebuild work.
       - name: Generate native Android project
-        run: npx expo prebuild --platform android --no-install --clean --non-interactive
+        run: npx expo prebuild --platform android --no-install --non-interactive
 
+      # setup-gradle caches Gradle distributions, dependencies and build outputs.
       - name: Set up Gradle cache and diagnostics
         uses: gradle/actions/setup-gradle@v4
-
-      - name: Verify Gradle wrapper
-        working-directory: android
-        timeout-minutes: 5
-        run: ./gradlew --version --no-daemon --console=plain
 
       - name: Build installable ARM64 release APK
         working-directory: android
