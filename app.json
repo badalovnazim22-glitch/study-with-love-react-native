@@ -3,7 +3,7 @@
     "name": "Study with Love",
     "slug": "study-with-love",
     "scheme": "studywithlove",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -15,11 +15,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.studywithlove.mobile",
-      "buildNumber": "3"
+      "buildNumber": "4"
     },
     "android": {
       "package": "com.studywithlove.mobile",
-      "versionCode": 3,
+      "versionCode": 4,
       "minSdkVersion": 31,
       "edgeToEdgeEnabled": true
     }
