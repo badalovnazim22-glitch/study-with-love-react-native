@@ -13,13 +13,18 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download source archive (SHA-256 repository compatibility)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/tarball/$GITHUB_SHA" \
+            | tar -xz --strip-components=1
       - uses: actions/setup-node@v4
         with:
           node-version: 22.13.1
-          cache: npm
       - name: Install dependencies
         run: npm install
       - name: TypeScript strict check
