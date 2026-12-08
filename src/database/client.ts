@@ -13,6 +13,12 @@ sqlite.execSync(`
     duration_seconds INTEGER NOT NULL,
     completed_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS quiz_answers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    subject TEXT NOT NULL,
+    is_correct INTEGER NOT NULL,
+    answered_at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS planner_tasks (
     id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
     title TEXT NOT NULL,
