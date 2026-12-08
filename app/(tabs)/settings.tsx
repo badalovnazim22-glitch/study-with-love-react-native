@@ -25,7 +25,7 @@ export default function SettingsRoute() {
             <Text style={[styles.settingTitle, { color: colors.text }]}>Study with Love</Text>
             <Text style={[styles.description, { color: colors.muted }]}>Твой личный помощник в учёбе.</Text>
           </View>
-          <Text style={[styles.version, { color: colors.muted }]}>v1.0.0</Text>
+          <Text style={[styles.version, { color: colors.muted }]}>v1.0.3</Text>
         </View>
         <View style={[styles.note, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.noteTitle, { color: colors.text }]}>Твои данные</Text>
