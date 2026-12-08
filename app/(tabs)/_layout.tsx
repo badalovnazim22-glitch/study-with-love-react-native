@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+import { Text, type TextStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useEffect } from 'react';
 import { useAppTheme } from '@/theme/ThemeProvider';
@@ -12,7 +12,7 @@ const icons: Record<string, string> = {
   timer: '◷',
 };
 
-function TabIcon({ name, color, focused }: { name: string; color: string; focused: boolean }) {
+function TabIcon({ name, color, focused }: { name: string; color: NonNullable<TextStyle['color']>; focused: boolean }) {
   const scale = useSharedValue(focused ? 1.16 : 1);
   const opacity = useSharedValue(focused ? 1 : 0.72);
   useEffect(() => {

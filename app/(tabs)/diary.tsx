@@ -31,7 +31,7 @@ export default function DiaryRoute() {
     { text: 'Отмена', style: 'cancel' },
     { text: 'Удалить', style: 'destructive', onPress: () => { try { sqlite.runSync('DELETE FROM diary_notes WHERE id = ?', id); load(); } catch { setError(true); } } },
   ]);
-  return <SafeAreaView style={[s.safe, { backgroundColor: colors.background }]} edges={['top']}>
+  return <SafeAreaView style={[s.safe, { backgroundColor: colors.background }]}>
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       <Text style={[s.eyebrow, { color: '#8872D6' }]}>ТВОИ МЫСЛИ И ИДЕИ</Text>
       <View style={s.heading}><View style={{ flex: 1 }}><Text style={[s.title, { color: colors.text }]}>Дневник</Text><Text style={[s.subtitle, { color: colors.muted }]}>Сохраняй важное по пути к своим целям.</Text></View><Pressable onPress={() => setEditing(v => !v)} style={[s.add, { backgroundColor: '#8872D6' }]}><Text style={s.addText}>{editing ? '×' : '+'}</Text></Pressable></View>

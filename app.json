@@ -3,14 +3,11 @@
     "name": "Study with Love",
     "slug": "study-with-love",
     "scheme": "studywithlove",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "plugins": [
-      "expo-router",
-      "expo-sqlite"
-    ],
+    "plugins": ["expo-router", "expo-sqlite"],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
@@ -18,11 +15,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.studywithlove.mobile",
-      "buildNumber": "6"
+      "buildNumber": "7"
     },
     "android": {
       "package": "com.studywithlove.mobile",
-      "versionCode": 6,
+      "versionCode": 7,
       "minSdkVersion": 31,
       "edgeToEdgeEnabled": true
     }
