@@ -5,260 +5,78 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { sqlite } from '@/database/client';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
-type HomeStats = { streak: number; sessions: number; record: number };
-const emptyStats: HomeStats = { streak: 0, sessions: 0, record: 0 };
-
+type Stats = { streak: number; sessions: number; record: number };
+const empty: Stats = { streak: 0, sessions: 0, record: 0 };
 const sections = [
-  { title: 'Планер', subtitle: 'Планы и задачи', icon: '▤', route: '/planner' as const, tint: '#E8E9FF', accent: '#7779D9', tag: 'ОРГАНИЗУЙ' },
+  { title: 'Уроки', subtitle: 'План и задачи на день', icon: '▤', route: '/lessons' as const, tint: '#E8E9FF', accent: '#7779D9', tag: 'ОРГАНИЗУЙ' },
   { title: 'Викторина', subtitle: 'Тренируй знания', icon: '∑', route: '/quiz' as const, tint: '#E4F0FF', accent: '#648CCB', tag: 'ПРОВЕРЬ СЕБЯ' },
-  { title: 'Таймер фокуса', subtitle: 'Время без отвлечений', icon: '◷', route: '/timer' as const, tint: '#E2F3F0', accent: '#55A69A', tag: 'СОСРЕДОТОЧЬСЯ' },
-  { title: 'Достижения', subtitle: 'Твой личный рост', icon: '✧', route: '/achievements' as const, tint: '#F2E9FF', accent: '#9A75D1', tag: 'СОБИРАЙ УСПЕХИ' },
+  { title: 'Дневник', subtitle: 'Мысли и заметки', icon: '✎', route: '/diary' as const, tint: '#F2E9FF', accent: '#9A75D1', tag: 'СОХРАНЯЙ ИДЕИ' },
+  { title: 'Достижения', subtitle: 'Твой личный рост', icon: '✧', route: '/achievements' as const, tint: '#E2F3F0', accent: '#55A69A', tag: 'СОБИРАЙ УСПЕХИ' },
 ];
 
 export function HomeScreen() {
   const { colors, isDark, toggleTheme } = useAppTheme();
   const router = useRouter();
-  const [stats, setStats] = useState<HomeStats>(emptyStats);
-
+  const [stats, setStats] = useState<Stats>(empty);
   useFocusEffect(useCallback(() => {
     try {
-      const sessions = sqlite.getAllSync<{ completed_at: number; duration_seconds: number }>(
-        'SELECT completed_at, duration_seconds FROM study_sessions ORDER BY completed_at DESC',
-      );
-      const days = new Set(sessions.map((item) => {
-        const date = new Date(item.completed_at);
-        return date.getFullYear() + '-' + date.getMonth() + '-' + date.getDate();
-      }));
+      const sessions = sqlite.getAllSync<{ completed_at: number; duration_seconds: number }>('SELECT completed_at, duration_seconds FROM study_sessions ORDER BY completed_at DESC');
+      const days = new Set(sessions.map(item => { const d = new Date(item.completed_at); return [d.getFullYear(), d.getMonth(), d.getDate()].join('-'); }));
+      const cursor = new Date(); cursor.setHours(0, 0, 0, 0);
+      const today = [cursor.getFullYear(), cursor.getMonth(), cursor.getDate()].join('-');
+      if (!days.has(today)) cursor.setDate(cursor.getDate() - 1);
       let streak = 0;
-      const today = new Date();
-      const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const todayKey = cursor.getFullYear() + '-' + cursor.getMonth() + '-' + cursor.getDate();
-      if (!days.has(todayKey)) cursor.setDate(cursor.getDate() - 1);
-      while (days.has(cursor.getFullYear() + '-' + cursor.getMonth() + '-' + cursor.getDate())) {
-        streak += 1;
-        cursor.setDate(cursor.getDate() - 1);
-      }
-      setStats({
-        streak,
-        sessions: sessions.length,
-        record: sessions.reduce((max, item) => Math.max(max, Math.round(item.duration_seconds / 60)), 0),
-      });
-    } catch {
-      setStats(emptyStats);
-    }
+      while (days.has([cursor.getFullYear(), cursor.getMonth(), cursor.getDate()].join('-'))) { streak++; cursor.setDate(cursor.getDate() - 1); }
+      setStats({ streak, sessions: sessions.length, record: sessions.reduce((m, x) => Math.max(m, Math.round(x.duration_seconds / 60)), 0) });
+    } catch { setStats(empty); }
   }, []));
-
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <View style={styles.brandMark}>
-            <Text style={styles.brandMarkText}>s</Text>
-            <View style={styles.brandMarkDot} />
-          </View>
-          <View style={styles.brandCopy}>
-            <Text style={[styles.brand, { color: colors.text }]}>Study with Love</Text>
-            <Text style={[styles.brandCaption, { color: colors.muted }]}>ТВОЁ ПРОСТРАНСТВО ДЛЯ РОСТА</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Переключить тему"
-            onPress={toggleTheme}
-            style={({ pressed }) => [styles.themeButton, { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 }]}
-          >
-            <Text style={[styles.themeIcon, { color: colors.accent }]}>{isDark ? '☀' : '☾'}</Text>
-          </Pressable>
+    <SafeAreaView style={[s.safe, { backgroundColor: colors.background }]} edges={['top']}>
+      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+        <View style={s.header}>
+          <View style={s.mark}><Text style={s.markText}>s</Text><View style={s.markDot}/></View>
+          <View style={{ flex: 1 }}><Text style={[s.brand, { color: colors.text }]}>Study with Love</Text><Text style={[s.caption, { color: colors.muted }]}>ТВОЁ ПРОСТРАНСТВО ДЛЯ РОСТА</Text></View>
+          <Pressable onPress={toggleTheme} accessibilityRole="button" accessibilityLabel="Переключить тему" style={[s.theme, { backgroundColor: colors.surface }]}><Text style={{ color: colors.accent, fontSize: 21 }}>{isDark ? '☀' : '☾'}</Text></Pressable>
         </View>
-
-        <View style={[styles.welcome, { backgroundColor: isDark ? '#292541' : '#E9ECFF' }]}>
-          <View style={styles.welcomeCopy}>
-            <View style={styles.eyebrowRow}>
-              <View style={[styles.eyebrowDot, { backgroundColor: colors.accent }]} />
-              <Text style={[styles.welcomeEyebrow, { color: colors.accent }]}>ТВОЙ НОВЫЙ ДЕНЬ</Text>
-            </View>
-            <Text style={[styles.welcomeTitle, { color: colors.text }]}>Учись в своём ритме</Text>
-            <Text style={[styles.welcomeText, { color: colors.muted }]}>Небольшие шаги каждый день приводят к большим результатам.</Text>
-            <Pressable
-              onPress={() => router.push('/timer')}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.startButton, { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 }]}
-            >
-              <Text style={styles.startButtonText}>Начать занятие</Text>
-              <Text style={styles.startArrow}>↗</Text>
-            </Pressable>
+        <View style={[s.hero, { backgroundColor: isDark ? '#292541' : '#E9ECFF' }]}>
+          <View style={s.heroCopy}>
+            <Text style={[s.eyebrow, { color: colors.accent }]}>ТВОЙ НОВЫЙ ДЕНЬ</Text>
+            <Text style={[s.heroTitle, { color: colors.text }]}>Учись в своём ритме</Text>
+            <Text style={[s.heroText, { color: colors.muted }]}>Небольшие шаги каждый день приводят к большим результатам.</Text>
+            <Pressable onPress={() => router.push('/timer')} style={[s.start, { backgroundColor: colors.accent }]}><Text style={s.startText}>Начать занятие</Text><Text style={s.startArrow}>↗</Text></Pressable>
           </View>
-          <View style={styles.illustration} accessibilityElementsHidden>
-            <View style={[styles.illustrationOrb, { backgroundColor: isDark ? '#3B345D' : '#D7DCFF' }]} />
-            <View style={[styles.bookBack, { backgroundColor: isDark ? '#A7A5E8' : '#A7A9E9' }]} />
-            <View style={[styles.bookFront, { backgroundColor: isDark ? '#E8E9FF' : '#FFFFFF' }]}>
-              <View style={[styles.bookSpine, { backgroundColor: '#777FD6' }]} />
-              <View style={styles.bookLines}>
-                <View style={[styles.bookLine, { width: 28 }]} />
-                <View style={[styles.bookLine, { width: 35 }]} />
-                <View style={[styles.bookLine, { width: 23 }]} />
-              </View>
-            </View>
-            <View style={[styles.bookBase, { backgroundColor: '#7D83D9' }]} />
-            <Text style={styles.illustrationStar}>✦</Text>
-            <Text style={styles.illustrationSpark}>✧</Text>
-          </View>
-          <View style={[styles.heroCircle, styles.heroCircleOne, { borderColor: isDark ? '#514A75' : '#D3D7FF' }]} />
-          <View style={[styles.heroCircle, styles.heroCircleTwo, { borderColor: isDark ? '#514A75' : '#D3D7FF' }]} />
-        </View>
-
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Твой прогресс</Text>
-            <Text style={[styles.sectionSub, { color: colors.muted }]}>Каждое занятие имеет значение</Text>
-          </View>
-          <View style={[styles.progressBadge, { backgroundColor: colors.accent + '18' }]}>
-            <Text style={[styles.progressBadgeText, { color: colors.accent }]}>LIVE</Text>
+          <View style={s.art} accessibilityElementsHidden>
+            <View style={[s.orb, { backgroundColor: isDark ? '#3B345D' : '#D7DCFF' }]}/>
+            <View style={s.bookBack}/>
+            <View style={s.book}><View style={s.spine}/><View style={s.lines}><View style={[s.line,{width:28}]}/><View style={[s.line,{width:35}]}/><View style={[s.line,{width:23}]}/></View></View>
+            <Text style={s.star}>✦</Text><Text style={s.spark}>✧</Text>
           </View>
         </View>
-        <View style={styles.statsRow}>
-          <StatCard icon="↗" value={String(stats.streak)} label="Дней подряд" color="#E58A69" colors={colors} />
-          <StatCard icon="▣" value={String(stats.sessions)} label="Занятий" color="#7189D9" colors={colors} />
-          <StatCard icon="✧" value={String(stats.record)} label="Рекорд, мин" color="#A17BD2" colors={colors} />
+        <View style={s.sectionHead}><View><Text style={[s.sectionTitle,{color:colors.text}]}>Твой прогресс</Text><Text style={[s.sectionSub,{color:colors.muted}]}>Каждое занятие имеет значение</Text></View><View style={[s.live,{backgroundColor:colors.accent+'18'}]}><Text style={[s.liveText,{color:colors.accent}]}>LIVE</Text></View></View>
+        <View style={s.stats}>
+          <Stat icon="↗" value={String(stats.streak)} label="Дней подряд" tint="#E58A69" colors={colors}/>
+          <Stat icon="▣" value={String(stats.sessions)} label="Занятий" tint="#7189D9" colors={colors}/>
+          <Stat icon="✧" value={String(stats.record)} label="Рекорд, мин" tint="#A17BD2" colors={colors}/>
         </View>
-
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Твоё пространство</Text>
-            <Text style={[styles.sectionSub, { color: colors.muted }]}>Всё необходимое для учёбы</Text>
-          </View>
-          <Text style={[styles.sectionCount, { color: colors.muted }]}>04 РАЗДЕЛА</Text>
-        </View>
-        <View style={styles.grid}>
-          {sections.map((item, index) => (
-            <Pressable
-              key={item.title}
-              onPress={() => router.push(item.route)}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.featureCard,
-                { backgroundColor: colors.surface, opacity: pressed ? 0.78 : 1 },
-              ]}
-            >
-              <View style={styles.featureTop}>
-                <View style={[styles.featureIconWrap, { backgroundColor: isDark ? item.accent + '22' : item.tint }]}>
-                  <Text style={[styles.featureIcon, { color: item.accent }]}>{item.icon}</Text>
-                </View>
-                <Text style={[styles.featureIndex, { color: colors.muted }]}>0{index + 1}</Text>
-              </View>
-              <Text style={[styles.featureTitle, { color: colors.text }]}>{item.title}</Text>
-              <Text style={[styles.featureSubtitle, { color: colors.muted }]}>{item.subtitle}</Text>
-              <View style={styles.featureBottom}>
-                <Text style={[styles.featureTag, { color: item.accent }]}>{item.tag}</Text>
-                <View style={[styles.featureArrowWrap, { backgroundColor: item.accent + '18' }]}>
-                  <Text style={[styles.featureArrow, { color: item.accent }]}>↗</Text>
-                </View>
-              </View>
-              <View style={[styles.featureAccent, { backgroundColor: item.accent }]} />
-            </Pressable>
-          ))}
-        </View>
-
-        <Pressable
-          onPress={() => router.push('/settings')}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.settingsLink, { backgroundColor: colors.surface, opacity: pressed ? 0.75 : 1 }]}
-        >
-          <View style={[styles.settingsIconWrap, { backgroundColor: colors.accent + '18' }]}>
-            <Text style={[styles.settingsIcon, { color: colors.accent }]}>⚙</Text>
-          </View>
-          <View style={styles.settingsCopy}>
-            <Text style={[styles.settingsText, { color: colors.text }]}>Настроить приложение</Text>
-            <Text style={[styles.settingsSub, { color: colors.muted }]}>Тема и параметры</Text>
-          </View>
-          <Text style={[styles.settingsChevron, { color: colors.muted }]}>›</Text>
-        </Pressable>
-        <Text style={[styles.footer, { color: colors.muted }]}>С заботой о твоём развитии  ·  Study with Love</Text>
+        <View style={s.sectionHead}><View><Text style={[s.sectionTitle,{color:colors.text}]}>Твоё пространство</Text><Text style={[s.sectionSub,{color:colors.muted}]}>Всё необходимое для учёбы</Text></View><Text style={[s.count,{color:colors.muted}]}>04 РАЗДЕЛА</Text></View>
+        <View style={s.grid}>{sections.map((item,index)=><Pressable key={item.title} onPress={()=>router.push(item.route)} style={({pressed})=>[s.tile,{backgroundColor:colors.surface,opacity:pressed?.78:1}]}>
+          <View style={s.tileTop}><View style={[s.tileIcon,{backgroundColor:isDark?item.accent+'22':item.tint}]}><Text style={[s.tileGlyph,{color:item.accent}]}>{item.icon}</Text></View><Text style={[s.tileIndex,{color:colors.muted}]}>0{index+1}</Text></View>
+          <Text style={[s.tileTitle,{color:colors.text}]}>{item.title}</Text><Text style={[s.tileSub,{color:colors.muted}]}>{item.subtitle}</Text>
+          <View style={s.tileBottom}><Text style={[s.tileTag,{color:item.accent}]}>{item.tag}</Text><Text style={[s.tileArrow,{color:item.accent}]}>↗</Text></View>
+        </Pressable>)}</View>
+        <Pressable onPress={()=>router.push('/settings')} style={[s.settings,{backgroundColor:colors.surface}]}><Text style={[s.settingsIcon,{color:colors.accent}]}>⚙</Text><View style={{flex:1}}><Text style={[s.settingsTitle,{color:colors.text}]}>Настроить приложение</Text><Text style={[s.settingsSub,{color:colors.muted}]}>Тема и параметры</Text></View><Text style={{color:colors.muted,fontSize:22}}>›</Text></Pressable>
+        <Pressable onPress={()=>router.push('/timer')} style={s.timerLink}><Text style={[s.timerText,{color:colors.accent}]}>Открыть таймер фокуса  →</Text></Pressable>
+        <Text style={[s.footer,{color:colors.muted}]}>С заботой о твоём развитии · Study with Love</Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-function StatCard({ icon, value, label, color, colors }: {
-  icon: string; value: string; label: string; color: string;
-  colors: { surface: string; text: string; muted: string };
-}) {
-  return (
-    <View style={[styles.statCard, { backgroundColor: colors.surface }]}>
-      <View style={[styles.statIconWrap, { backgroundColor: color + '18' }]}>
-        <Text style={[styles.statIcon, { color }]}>{icon}</Text>
-      </View>
-      <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
-      <Text style={[styles.statLabel, { color: colors.muted }]}>{label}</Text>
-    </View>
-  );
+function Stat({icon,value,label,tint,colors}:{icon:string;value:string;label:string;tint:string;colors:{surface:string;text:string;muted:string}}){
+ return <View style={[s.stat,{backgroundColor:colors.surface}]}><View style={[s.statIcon,{backgroundColor:tint+'18'}]}><Text style={{color:tint,fontSize:14,fontWeight:'800'}}>{icon}</Text></View><Text style={[s.statValue,{color:colors.text}]}>{value}</Text><Text style={[s.statLabel,{color:colors.muted}]}>{label}</Text></View>;
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  content: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 28 },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 18 },
-  brandMark: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#7D83D9', alignItems: 'center', justifyContent: 'center', marginRight: 10, overflow: 'hidden' },
-  brandMarkText: { color: '#FFFFFF', fontSize: 25, fontWeight: '800', fontStyle: 'italic', marginTop: -2 },
-  brandMarkDot: { position: 'absolute', width: 6, height: 6, borderRadius: 3, right: 8, top: 8, backgroundColor: '#DCE0FF' },
-  brandCopy: { flex: 1 },
-  brand: { fontSize: 19, lineHeight: 23, fontWeight: '800', letterSpacing: -0.5 },
-  brandCaption: { fontSize: 8, fontWeight: '800', letterSpacing: 1.05, marginTop: 3 },
-  themeButton: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  themeIcon: { fontSize: 22 },
-  welcome: { borderRadius: 25, minHeight: 196, padding: 18, flexDirection: 'row', overflow: 'hidden', marginBottom: 25, position: 'relative' },
-  welcomeCopy: { flex: 1, justifyContent: 'center', paddingRight: 0, zIndex: 2 },
-  eyebrowRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 9 },
-  eyebrowDot: { width: 6, height: 6, borderRadius: 3, marginRight: 6 },
-  welcomeEyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
-  welcomeTitle: { fontSize: 22, lineHeight: 27, fontWeight: '900', letterSpacing: -0.6, marginBottom: 7, maxWidth: 190 },
-  welcomeText: { fontSize: 11, lineHeight: 16, maxWidth: 195, marginBottom: 14 },
-  startButton: { minHeight: 37, paddingHorizontal: 13, borderRadius: 12, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10 },
-  startButtonText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  startArrow: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-  illustration: { width: 104, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  illustrationOrb: { position: 'absolute', width: 94, height: 94, borderRadius: 47, right: -3, top: 48 },
-  bookBack: { position: 'absolute', width: 58, height: 72, borderRadius: 8, right: 12, top: 64, transform: [{ rotate: '9deg' }] },
-  bookFront: { position: 'absolute', width: 55, height: 70, borderRadius: 7, right: 20, top: 58, flexDirection: 'row', overflow: 'hidden', transform: [{ rotate: '-7deg' }] },
-  bookSpine: { width: 7, height: '100%' },
-  bookLines: { flex: 1, paddingTop: 18, paddingLeft: 7, gap: 5 },
-  bookLine: { height: 3, borderRadius: 3, backgroundColor: '#C5C8E9' },
-  bookBase: { position: 'absolute', width: 70, height: 6, borderRadius: 4, right: 9, top: 132, transform: [{ rotate: '-4deg' }] },
-  illustrationStar: { position: 'absolute', right: 7, top: 37, color: '#8B82DE', fontSize: 23 },
-  illustrationSpark: { position: 'absolute', left: 5, bottom: 42, color: '#9D8BE6', fontSize: 19 },
-  heroCircle: { position: 'absolute', borderWidth: 1, borderRadius: 999 },
-  heroCircleOne: { width: 145, height: 145, right: -72, top: -78 },
-  heroCircleTwo: { width: 88, height: 88, right: -40, bottom: -54 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 },
-  sectionTitle: { fontSize: 17, fontWeight: '900', letterSpacing: -0.3 },
-  sectionSub: { fontSize: 10, marginTop: 3 },
-  progressBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5 },
-  progressBadgeText: { fontSize: 8, fontWeight: '900', letterSpacing: 0.8 },
-  sectionCount: { fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
-  statsRow: { flexDirection: 'row', gap: 8, marginBottom: 25 },
-  statCard: { flex: 1, minHeight: 98, borderRadius: 17, padding: 10, alignItems: 'flex-start' },
-  statIconWrap: { width: 25, height: 25, borderRadius: 9, alignItems: 'center', justifyContent: 'center', marginBottom: 5 },
-  statIcon: { fontSize: 14, fontWeight: '800' },
-  statValue: { fontSize: 21, lineHeight: 24, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  statLabel: { fontSize: 9, fontWeight: '600', marginTop: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 17 },
-  featureCard: { width: '48.5%', minHeight: 143, borderRadius: 19, padding: 12, overflow: 'hidden' },
-  featureTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  featureIconWrap: { width: 35, height: 35, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  featureIcon: { fontSize: 20, fontWeight: '700' },
-  featureIndex: { fontSize: 9, fontWeight: '800', letterSpacing: 0.7 },
-  featureTitle: { fontSize: 13, lineHeight: 17, fontWeight: '900', marginBottom: 3 },
-  featureSubtitle: { fontSize: 9, lineHeight: 13, minHeight: 14 },
-  featureBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 9 },
-  featureTag: { fontSize: 7, fontWeight: '900', letterSpacing: 0.65 },
-  featureArrowWrap: { width: 25, height: 25, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  featureArrow: { fontSize: 13, fontWeight: '800' },
-  featureAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, opacity: 0.75 },
-  settingsLink: { minHeight: 58, borderRadius: 16, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
-  settingsIconWrap: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  settingsIcon: { fontSize: 17 },
-  settingsCopy: { flex: 1 },
-  settingsText: { fontSize: 11, fontWeight: '800' },
-  settingsSub: { fontSize: 9, marginTop: 3 },
-  settingsChevron: { fontSize: 22 },
-  footer: { fontSize: 9, textAlign: 'center', marginTop: 17 },
+const s=StyleSheet.create({
+ safe:{flex:1},content:{paddingHorizontal:18,paddingTop:10,paddingBottom:30},header:{flexDirection:'row',alignItems:'center',marginBottom:18},mark:{width:40,height:40,borderRadius:14,backgroundColor:'#7D83D9',alignItems:'center',justifyContent:'center',marginRight:10,overflow:'hidden'},markText:{color:'#FFF',fontSize:25,fontWeight:'900',fontStyle:'italic'},markDot:{position:'absolute',width:6,height:6,borderRadius:3,right:8,top:8,backgroundColor:'#DCE0FF'},brand:{fontSize:19,fontWeight:'900',letterSpacing:-.5},caption:{fontSize:8,fontWeight:'800',letterSpacing:1,marginTop:3},theme:{width:40,height:40,borderRadius:14,alignItems:'center',justifyContent:'center'},
+ hero:{minHeight:190,borderRadius:25,padding:17,flexDirection:'row',overflow:'hidden',marginBottom:24},heroCopy:{flex:1,zIndex:2,justifyContent:'center',paddingRight:0},eyebrow:{fontSize:9,fontWeight:'900',letterSpacing:1.1,marginBottom:8},heroTitle:{fontSize:22,lineHeight:27,fontWeight:'900',letterSpacing:-.6,maxWidth:185,marginBottom:7},heroText:{fontSize:11,lineHeight:16,maxWidth:185,marginBottom:13},start:{minHeight:36,paddingHorizontal:12,borderRadius:12,alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:10},startText:{color:'#FFF',fontSize:10,fontWeight:'800'},startArrow:{color:'#FFF',fontSize:14,fontWeight:'800'},art:{width:100,alignItems:'center',justifyContent:'center'},orb:{position:'absolute',width:94,height:94,borderRadius:47,right:-3,top:47},bookBack:{position:'absolute',width:58,height:72,borderRadius:8,right:12,top:62,backgroundColor:'#A7A9E9',transform:[{rotate:'9deg'}]},book:{position:'absolute',width:55,height:70,borderRadius:7,right:20,top:56,backgroundColor:'#FFF',flexDirection:'row',overflow:'hidden',transform:[{rotate:'-7deg'}]},spine:{width:7,height:'100%',backgroundColor:'#777FD6'},lines:{flex:1,paddingTop:18,paddingLeft:7,gap:5},line:{height:3,borderRadius:3,backgroundColor:'#C5C8E9'},star:{position:'absolute',right:7,top:35,color:'#8B82DE',fontSize:23},spark:{position:'absolute',left:4,bottom:38,color:'#9D8BE6',fontSize:19},
+ sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:11},sectionTitle:{fontSize:17,fontWeight:'900',letterSpacing:-.3},sectionSub:{fontSize:10,marginTop:3},live:{borderRadius:8,paddingHorizontal:8,paddingVertical:5},liveText:{fontSize:8,fontWeight:'900',letterSpacing:.8},stats:{flexDirection:'row',gap:8,marginBottom:24},stat:{flex:1,minHeight:96,borderRadius:17,padding:10,alignItems:'flex-start'},statIcon:{width:25,height:25,borderRadius:9,alignItems:'center',justifyContent:'center',marginBottom:5},statValue:{fontSize:21,lineHeight:24,fontWeight:'900',fontVariant:['tabular-nums']},statLabel:{fontSize:9,fontWeight:'600',marginTop:2},count:{fontSize:8,fontWeight:'800',letterSpacing:.7},
+ grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10,marginBottom:16},tile:{width:'48.5%',minHeight:142,borderRadius:19,padding:12,overflow:'hidden'},tileTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:10},tileIcon:{width:35,height:35,borderRadius:12,alignItems:'center',justifyContent:'center'},tileGlyph:{fontSize:20,fontWeight:'800'},tileIndex:{fontSize:9,fontWeight:'800'},tileTitle:{fontSize:13,fontWeight:'900',marginBottom:3},tileSub:{fontSize:9,lineHeight:13,minHeight:14},tileBottom:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:10},tileTag:{fontSize:7,fontWeight:'900',letterSpacing:.5},tileArrow:{fontSize:17,fontWeight:'800'},settings:{minHeight:64,borderRadius:17,paddingHorizontal:13,flexDirection:'row',alignItems:'center',gap:12},settingsIcon:{fontSize:21},settingsTitle:{fontSize:11,fontWeight:'900'},settingsSub:{fontSize:9,marginTop:3},timerLink:{alignItems:'center',padding:14},timerText:{fontSize:11,fontWeight:'800'},footer:{textAlign:'center',fontSize:9,marginTop:8}
 });

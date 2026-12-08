@@ -1,26 +1,20 @@
-import { Tabs } from 'expo-router';
-import { Text, type TextStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useEffect } from 'react';
+import { Tabs } from 'expo-router';
+import { Text } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useAppTheme } from '@/theme/ThemeProvider';
 
-const icons: Record<string, string> = {
-  index: '⌂',
-  lessons: '▤',
-  quiz: '✳',
-  diary: '▧',
-  timer: '◷',
-};
+const glyphs: Record<string, string> = { index: '⌂', lessons: '▤', quiz: '✳', diary: '✎', timer: '◷' };
 
-function TabIcon({ name, color, focused }: { name: string; color: NonNullable<TextStyle['color']>; focused: boolean }) {
-  const scale = useSharedValue(focused ? 1.16 : 1);
-  const opacity = useSharedValue(focused ? 1 : 0.72);
+function TabIcon({ name, color, focused }: { name: string; color: string; focused: boolean }) {
+  const scale = useSharedValue(focused ? 1.15 : 1);
+  const opacity = useSharedValue(focused ? 1 : 0.62);
   useEffect(() => {
-    scale.value = withSpring(focused ? 1.16 : 1, { damping: 13, stiffness: 180 });
-    opacity.value = withTiming(focused ? 1 : 0.72, { duration: 180 });
+    scale.value = withSpring(focused ? 1.15 : 1, { damping: 14, stiffness: 190 });
+    opacity.value = withTiming(focused ? 1 : 0.62, { duration: 180 });
   }, [focused, opacity, scale]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], opacity: opacity.value }));
-  return <Animated.View style={style}><Text style={{ color, fontSize: 25, fontWeight: focused ? '700' : '400' }}>{icons[name] ?? '•'}</Text></Animated.View>;
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], opacity: opacity.value }));
+  return <Animated.View style={animatedStyle}><Text style={{ color, fontSize: 25, fontWeight: focused ? '800' : '500' }}>{glyphs[name] ?? '•'}</Text></Animated.View>;
 }
 
 export default function TabsLayout() {
@@ -32,15 +26,8 @@ export default function TabsLayout() {
       tabBarActiveTintColor: '#8872D6',
       tabBarInactiveTintColor: '#B5AEC9',
       tabBarHideOnKeyboard: true,
-      tabBarIcon: ({ color, focused }) => <TabIcon name={route.name} color={color} focused={focused} />,
-      tabBarStyle: {
-        backgroundColor: colors.surface,
-        borderTopWidth: 0,
-        height: 62,
-        paddingTop: 9,
-        paddingBottom: 8,
-        elevation: 0,
-      },
+      tabBarIcon: ({ color, focused }) => <TabIcon name={route.name} color={String(color)} focused={focused} />,
+      tabBarStyle: { backgroundColor: colors.surface, borderTopWidth: 0, height: 62, paddingTop: 9, paddingBottom: 8, elevation: 0 },
       sceneStyle: { backgroundColor: colors.background },
     })}>
       <Tabs.Screen name="index" options={{ title: 'Главная' }} />
