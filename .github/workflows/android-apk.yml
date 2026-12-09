@@ -70,7 +70,7 @@ jobs:
           {
             echo 'org.gradle.caching=true'
             echo 'org.gradle.parallel=true'
-            echo 'org.gradle.workers.max=3'
+            echo 'org.gradle.workers.max=4'
             # Expo expects this Gradle property to be JSON; no inline Kotlin modules are used.
             echo 'expo.inlineModules.watchedDirectories=[]'
           } >> gradle.properties
@@ -79,8 +79,8 @@ jobs:
         working-directory: android
         timeout-minutes: 25
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=3 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
-        run: ./gradlew assembleRelease --no-daemon --max-workers=3 --build-cache --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
+          GRADLE_OPTS: -Dorg.gradle.workers.max=4 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1536m"
+        run: ./gradlew assembleRelease --max-workers=4 --build-cache --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
 
       - name: Verify release APK exists and contains ARM64 only
         run: |
